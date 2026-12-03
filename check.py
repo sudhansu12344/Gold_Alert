@@ -4,8 +4,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 
-SYMBOLS = ["XAUUSD=X", "GC=F"]      # पहला न चले तो दूसरा
-LOOKBACK_MIN = 60                    # इतने मिनट के अंदर टूटा हुआ लेवल ही भेजो
+SYMBOLS = ["XAUUSD=X", "GC=F"]      # try the second if the first fails
+LOOKBACK_MIN = 60                    # only alert for breaks within the last N minutes
 SYD, TOK, IST = ZoneInfo("Australia/Sydney"), ZoneInfo("Asia/Tokyo"), ZoneInfo("Asia/Kolkata")
 STATE_FILE = "state.json"
 
@@ -16,7 +16,7 @@ def in_asia(ts):
 
 
 def find_breaks(df):
-    """हर Asia सेशन के बाद का पहला High/Low ब्रेक ढूँढता है।"""
+    """Finds the first High/Low break after each Asia session."""
     events = []
     prev = None
     hi = lo = None
@@ -28,7 +28,7 @@ def find_breaks(df):
         cur = in_asia(ts)
         if cur:
             if prev is None or not prev:
-                valid = prev is not None      # डेटा बीच से शुरू हुआ तो बेकार
+                valid = prev is not None      # data started mid-session, so ignore this block
                 hi, lo, start, locked = row["High"], row["Low"], ts, None
                 hi_done = lo_done = False
             else:
@@ -72,7 +72,7 @@ def send(text):
 
 def main():
     if os.environ.get("TEST", "").lower() == "true":
-        send("✅ टेस्ट: Gold Asia अलर्ट सेटअप सही चल रहा है।")
+        send("✅ Test: Gold Asia alert setup is working.")
         return
     try:
         state = json.load(open(STATE_FILE))
@@ -80,7 +80,7 @@ def main():
         state = {"sent": []}
     sym, df = get_data()
     if df is None:
-        print("कोई डेटा नहीं मिला (मार्केट बंद हो सकता है)")
+        print("No data found (market may be closed)")
         return
     now = datetime.now(timezone.utc)
     last_price = float(df["Close"].iloc[-1])
@@ -89,8 +89,8 @@ def main():
         if key in state["sent"] or now - ts.to_pydatetime() > timedelta(minutes=LOOKBACK_MIN):
             continue
         word = "HIGH" if side == "HIGH" else "LOW"
-        send(f"🔔 Gold ने Asian {word} तोड़ा\nलेवल: {level:.2f}\nअभी का भाव: {last_price:.2f}\n"
-             f"टाइम (IST): {ts.astimezone(IST):%d %b %H:%M}\nडेटा: {sym}")
+        send(f"🔔 Gold broke the Asian {word}\nLevel: {level:.2f}\nCurrent price: {last_price:.2f}\n"
+             f"Time (IST): {ts.astimezone(IST):%d %b %H:%M}\nData: {sym}")
         state["sent"].append(key)
     state["sent"] = state["sent"][-30:]
     json.dump(state, open(STATE_FILE, "w"))
