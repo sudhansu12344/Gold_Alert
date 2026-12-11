@@ -1,11 +1,11 @@
 name: gold-asia-alert
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/5 9-21 * * 1-5"
   workflow_dispatch:
     inputs:
       test:
-        description: "Telegram टेस्ट मैसेज भेजो"
+        description: "Send a Telegram test message"
         type: boolean
         default: false
 permissions:
