@@ -5,7 +5,7 @@ import pandas as pd
 import requests
 
 SYMBOLS = ["XAUUSD=X", "GC=F"]      # try the second if the first fails
-LOOKBACK_MIN = 60                    # only alert for breaks within the last N minutes
+LOOKBACK_MIN = 600                  # only alert for breaks within the last N minutes
 SYD, TOK, IST = ZoneInfo("Australia/Sydney"), ZoneInfo("Asia/Tokyo"), ZoneInfo("Asia/Kolkata")
 STATE_FILE = "state.json"
 
